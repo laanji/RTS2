@@ -1,0 +1,15 @@
+<Window x:Class="FlexibleManufacturing.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Проєктування гнучкої виробничої системи" Width="1250" Height="850" MinWidth="850" MinHeight="600" Background="#F3F6FA">
+ <DockPanel Margin="18">
+  <StackPanel DockPanel.Dock="Top"><TextBlock Text="Гнучка виробнича система" FontSize="25" FontWeight="SemiBold" Foreground="#193C58"/><TextBlock Text="Маршрути → технологічні групи → модулі → ОТС → СКС" Margin="0,6,0,12" Foreground="#536577"/>
+   <WrapPanel><Button Content="Відкрити JSON" Click="Open"/><Button Content="Зберегти дані" Click="Save"/><Button Content="Розрахувати" Click="Calculate" Background="#D8E8F5"/><Button Content="Експорт схеми PNG" Click="SaveImage"/><Button Content="Результати JSON" Click="SaveResults"/><TextBlock x:Name="Status" VerticalAlignment="Center" Margin="10,0" TextWrapping="Wrap"/></WrapPanel>
+  </StackPanel>
+  <TabControl x:Name="Tabs" Margin="0,12,0,0">
+   <TabItem Header="Вихідні дані"><Grid Margin="12"><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <DockPanel Margin="0,0,16,0"><TextBlock DockPanel.Dock="Top" Text="Один рядок — одна деталь. Операції розділяйте пробілами." Margin="0,0,0,8"/><TextBox x:Name="Routes" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="15"/></DockPanel>
+    <StackPanel Grid.Column="1"><TextBlock Text="Групи (за потреби)" FontWeight="Bold"/><TextBlock Text="Порожнє поле — автоматично. Кожен рядок: номери деталей однієї групи." TextWrapping="Wrap" Margin="0,6"/><TextBox x:Name="Groups" Height="120" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/><TextBlock Text="Максимум операцій у модулі" Margin="0,16,0,6"/><TextBox x:Name="Limit" Text="5"/><Button Content="Виробничі параметри…" Click="EditProduction" Margin="0,20,0,0"/><TextBlock Text="Значення зберігаються разом із маршрутами у файлі JSON." TextWrapping="Wrap" Margin="0,10,0,0"/></StackPanel>
+   </Grid></TabItem>
+   <TabItem Header="Розрахунки"><DockPanel Margin="10"><ComboBox x:Name="Topic" DockPanel.Dock="Top" SelectionChanged="SelectTopic" Margin="0,0,0,10"/><TextBox x:Name="Details" IsReadOnly="True" AcceptsReturn="True" FontFamily="Consolas" FontSize="14" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/></DockPanel></TabItem>
+   <TabItem Header="Схеми"><DockPanel Margin="10"><WrapPanel DockPanel.Dock="Top"><ComboBox x:Name="DiagramType" Width="270" SelectionChanged="SelectDiagram" Margin="0,0,8,10"/><ComboBox x:Name="Variant" Width="290" SelectionChanged="SelectDiagram" Margin="0,0,0,10"/></WrapPanel><Viewbox Stretch="Uniform" StretchDirection="Both"><Canvas x:Name="Diagram" Width="1400" Height="900" Background="White"/></Viewbox></DockPanel></TabItem>
+  </TabControl>
+ </DockPanel>
+</Window>

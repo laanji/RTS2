@@ -21,6 +21,9 @@ public static class Checks
   var custom=TechnologyCalculator.Calculate(new(){Routes=new[]{new[]{"A","B","A"},new[]{"B","C"}},Groups=new[]{new[]{1,2}},ModuleLimit=1});
   Check(custom.Modules.Length==3&&custom.ModuleRoutes[0].Length==3,"Довільні назви і повторні відвідування");
   var c=CapacityCalculator.Calculate(r);Check(c.Values["WarehouseCells"]==224,"Місткість АСД");
+  Check(c.Values["MonthlySetups"]==6720,"Потік деталей з прийнятої місткості");
+  Check(Math.Abs(c.Values["ToolBaseFlow"]-6100)<1e-8,"Інструментальна база без резерву");
+  Check(Math.Abs(c.Values["ExtraToolChanges"]-8133.333333333333)<1e-8,"Норма інструментів на три ДУ");
   Check(c.Equipment.All(x=>x.Required<=x.Accepted&&x.Utilization<=1),"Округлення обладнання");
   File.WriteAllText("checks-passed.txt","НГ; 1/3/7/14 маршрутів; довільні операції та групи; повторні відвідування; місткість і округлення: OK");
  }

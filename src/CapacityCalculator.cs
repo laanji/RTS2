@@ -3,7 +3,8 @@ namespace FlexibleManufacturing;
 public static class CapacityCalculator
 {
     // Укрупнена оцінка для повного фонду визначених ГВМ за методикою зразка РГР.
-    // Резерв 10% стосується місткості АСД, а не місячного потоку.
+    // Потік деталей: прийняті комірки × партія (п. 2.2 зразка).
+    // Інструментальна частина використовує базу без резерву (п. 3.1).
     public static CapacityResult Calculate(StudyResult study)
     {
         var p = study.Input.Production;
@@ -17,7 +18,8 @@ public static class CapacityCalculator
         v["BaseSetups"] = p.FundHours * study.Modules.Length / (p.ProcessingHours * p.MonthlyBatch);
         v["WarehouseRequired"] = 1.1 * v["BaseSetups"];
         v["WarehouseCells"] = Math.Ceiling(v["WarehouseRequired"]);
-        v["MonthlySetups"] = v["BaseSetups"] * p.MonthlyBatch;
+        v["ToolBaseFlow"] = v["BaseSetups"] * p.MonthlyBatch;
+        v["MonthlySetups"] = v["WarehouseCells"] * p.MonthlyBatch;
         v["EffectiveControlEvery"] = p.ControlEvery / (1.15 * 1.05);
         v["ControlFraction"] = Math.Min(1, 1 / v["EffectiveControlEvery"]);
         v["ControlledSetups"] = v["MonthlySetups"] * v["ControlFraction"];
@@ -47,7 +49,7 @@ public static class CapacityCalculator
         v["MagazineTotal"] = study.Modules.Length * p.MagazineTools;
         v["InputOutputTools"] = v["ToolStock"] * v["BatchFactor"];
         // У поясненні зразка n_ін задано на три деталеустановки. Це не число дублерів.
-        v["ExtraToolChanges"] = 2 * p.ExtraTools * v["MonthlySetups"] / 3;
+        v["ExtraToolChanges"] = 2 * p.ExtraTools * v["ToolBaseFlow"] / 3;
         v["ToolChanges"] = v["InputOutputTools"] + v["ExtraToolChanges"];
         v["ToolChangeMinutes"] = 4 * p.CommandMinutes + 3 * v["TravelMinutes"] + p.TurnMinutes + 4 * p.PickPlaceMinutes;
         v["RobotModuleHours"] = v["ToolChanges"] * v["ToolChangeMinutes"] / 60;

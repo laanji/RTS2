@@ -86,20 +86,26 @@ public static class DiagramRenderer
   Text(35,20,"Структурно-компонувальна схема ГВС",28);Text(35,62,"З/Р і К ← транспорт → АСД ← транспорт → ГВМ ← РА-2 → АСІ",20);
   Box(400,160,95,590,$"АСД\n{c.Values["WarehouseCells"]:0}\nкомірок","#EEEEEE");
   Box(1200,160,95,590,$"АСІ\n{c.Values["ToolStock"]:0}\nмісць","#FFF3CF");
-  foreach(var pair in new[]{(235.0,285.0),(550.0,1050.0),(1090.0,1140.0)}){double x=pair.Item1,xx=pair.Item2;Line(x,150,x,750);Line(x,750,xx,750);Line(xx,750,xx,150);Line(xx,150,x,150);Line(x,360,x,440,arrow:true);Line(xx,550,xx,470,arrow:true);}
+  foreach(var pair in new[]{(235.0,285.0),(550.0,1050.0)}){double x=pair.Item1,xx=pair.Item2;Line(x,150,x,750);Line(x,750,xx,750);Line(xx,750,xx,150);Line(xx,150,x,150);Line(x,360,x,440,arrow:true);Line(xx,550,xx,470,arrow:true);}
+  var tool=Brushes.DarkGoldenrod;
+  Line(845,130,1140,130,tool);Line(1140,130,1140,770,tool);
+  Line(1140,770,845,770,tool);Line(845,770,845,130,tool);
+  Line(1140,350,1140,430,tool,arrow:true);Line(845,550,845,470,tool,arrow:true);
+  void Transfer(double x,double y){var mark=new Ellipse{Width=9,Height=9,Fill=tool,Stroke=Brushes.White,StrokeThickness=1};Canvas.SetLeft(mark,x-4.5);Canvas.SetTop(mark,y-4.5);canvas.Children.Add(mark);}
   Line(285,470,400,470);Line(495,470,550,470);Line(1140,470,1200,470,Brushes.DarkGoldenrod,dash:true);
   int zr=count("Суміщені позиції З/Р"),k=count("Позиції контролю");int stations=zr+k;
   for(int i=0;i<stations;i++){double y=175+i*555.0/Math.Max(1,stations);Box(35,y,155,Math.Min(62,500.0/stations),i<zr?$"З/Р {i+1}":$"К {i-zr+1}",i<zr?"#E8E0F0":"#DCECD7");Line(190,y+20,235,y+20);}
   int rows=(r.Modules.Length+1)/2;var order=r.Variants[r.BestIndex].Order;
-  Line(845,160,1090,160,Brushes.DarkGoldenrod,dash:true);Line(845,160,845,730,Brushes.DarkGoldenrod,dash:true);
-  for(int i=0;i<order.Length;i++){int m=order[i];bool left=i<rows;double x=left?670:875,y=180+(i%rows)*550.0/Math.Max(1,rows);Box(x,y,150,Math.Min(72,500.0/rows),$"ГВМ {m+1}\n{string.Join(' ',r.Modules[m])}");Line(left?550:x+150,y+25,left?x:1050,y+25);Line(x+150,y+45,left?845:1090,y+45,Brushes.DarkGoldenrod,dash:true);}
-  void Vehicles(string label,int number,double x,double y,double gap,string fill){for(int i=0;i<number;i++){Box(x,y+i*gap,105,32,$"{label} {i+1}",fill);((TextBlock)canvas.Children[^1]).FontSize=14;}}
+  for(int i=0;i<order.Length;i++){int m=order[i];bool left=i<rows;double x=left?670:875,y=180+(i%rows)*550.0/Math.Max(1,rows);Box(x,y,150,Math.Min(72,500.0/rows),$"ГВМ {m+1}\n{string.Join(' ',r.Modules[m])}");Line(left?550:x+150,y+25,left?x:1050,y+25);double tx=left?845:1140;Line(x+150,y+45,tx,y+45,tool,dash:true);Transfer(tx,y+45);}
+  Transfer(1140,470);Transfer(1200,470);
+  void Vehicles(string label,int number,double x,double y,double gap,string fill){for(int i=0;i<number;i++){Box(x,y+i*gap,105,32,$"{label} №{i+1}",fill);((TextBlock)canvas.Children[^1]).FontSize=13;}}
   Vehicles("АТМ З/Р",count("АТМ з боку З/Р і К"),210,610,38,"#D8CBEB");
   Vehicles("АТМ ГВМ",count("АТМ з боку ГВМ"),510,590,80,"#D8CBEB");
-  Vehicles("РА-2",count("РА-2 з боку ГВМ"),1070,590,80,"#FFE6A6");
+  Vehicles("РА-2",count("РА-2 з боку ГВМ"),1090,590,80,"#FFE6A6");
   Vehicles("РА-1",count("РА-1 усередині АСІ"),1190,590,40,"#FFE6A6");
   Text(40,790,$"АТМ З/Р–К: {count("АТМ з боку З/Р і К")}; АТМ ГВМ: {count("АТМ з боку ГВМ")}; РА-1: {count("РА-1 усередині АСІ")}; РА-2: {count("РА-2 з боку ГВМ")}",19);
-  Text(40,830,"Сині лінії — деталі та супутники; пунктир — інструмент. Компонування без масштабу.",18);
+  Text(40,820,"Сині траси — АТМ; золотисті суцільні — рух РА-2; золотистий пунктир — передача інструментів.",18);
+  Text(40,850,"Золотисті точки — місця передачі. Перетин без точки не є з’єднанням. Компонування без масштабу.",18);
  }
 }
 

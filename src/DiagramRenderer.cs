@@ -115,6 +115,11 @@ public static class DiagramRenderer
   void Device(double x,double y,string label,bool robot){var color=robot?gold:blue;Rect(x-15,y-14,30,28,robot?"#FFF3D5":"#E5F1F8",robot?"#B67B16":"#28739A",4);if(robot){Line(x-6,y+6,x,y-4,color);Line(x,y-4,x+9,y+1,color);Dot(x,y-4,color);}else{Line(x-8,y-4,x+8,y-4,color);Line(x-8,y+4,x+8,y+4,color);}Label(robot && x==1145?x-90:x+21,y-10,x==555?label.Replace(" №","\n№"):label,x==555?12:14,true);((TextBlock)canvas.Children[^1]).Background=Brushes.White;if(x==555)((TextBlock)canvas.Children[^1]).MaxWidth=60;}
   Label(35,20,"Структурно-компонувальна схема ГВС",30,true);
   Label(35,65,"Потоки деталей та інструментів",19);
+  // External tool input/output uses the lifting device; RA-1 serves the ASI internally.
+  Box(740,18,180,66,"Зовнішня касета\nінструментів","#FFF5DE");
+  string liftRate=(Math.Ceiling(c.Values["LiftThroughput"]*100)/100).ToString("0.00",System.Globalization.CultureInfo.GetCultureInfo("uk-UA"));
+  Box(965,18,225,66,$"Підйомний пристрій\n≥ {liftRate} інстр./год","#FFF0CA");
+  Line(920,51,965,51,gold,arrow:true,dash:true);Line(938,51,920,51,gold,arrow:true,dash:true);
   Rect(25,112,300,bottom-82,"#F6F9FC");Rect(345,112,160,bottom-82,"#F5F7F9");Rect(525,112,650,bottom-82,"#F8FAFC");Rect(1195,112,180,bottom-82,"#FFFBF1");
   Label(45,130,"ЗАВАНТАЖЕННЯ / КОНТРОЛЬ",16,true);Label(365,130,"СКЛАД ДЕТАЛЕЙ",16,true);Label(550,130,"ОБРОБНА ЗОНА",16,true);Label(1210,130,"ІНСТРУМЕНТИ",16,true);
   Loop(245,290,top-15,bottom,blue);Loop(555,1035,top-15,bottom,blue);
@@ -122,6 +127,9 @@ public static class DiagramRenderer
   Loop(835,1145,top-35,bottom+15,gold);
   Rect(370,top,110,bottom-top,"#E9EEF2");Label(391,top+18,"АСД",26,true);Label(382,top+60,$"{c.Values["WarehouseCells"]:0} комірки",17);
   Rect(1220,top,130,bottom-top,"#FFF0CA","#DAC48F");Label(1244,top+18,"АСІ",26,true);Label(1233,top+60,$"{c.Values["ToolStock"]:0} місця",17);
+  Line(1190,51,1370,51,gold,dash:true);Line(1370,51,1370,top-15,gold,dash:true);
+  Line(1370,top-15,1285,top-15,gold,dash:true);Line(1285,top-15,1285,top,gold,arrow:true,dash:true);
+  Line(1208,51,1190,51,gold,arrow:true,dash:true);Dot(1285,top,gold);
   double exchange=top+(bottom-top)*.5;
   Line(290,exchange,370,exchange,blue);Line(480,exchange,555,exchange,blue);
   Line(1145,exchange,1220,exchange,gold,dash:true);Dot(1145,exchange,gold);Dot(1220,exchange,gold);

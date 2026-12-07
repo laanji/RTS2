@@ -93,7 +93,7 @@ public static class DiagramRenderer
   void Rect(double x,double y,double w,double h,string fill,string border="#D9E2EA",double radius=8){var v=new Rectangle{Width=w,Height=h,Fill=(Brush)new BrushConverter().ConvertFromString(fill)!,Stroke=(Brush)new BrushConverter().ConvertFromString(border)!,RadiusX=radius,RadiusY=radius};Canvas.SetLeft(v,x);Canvas.SetTop(v,y);canvas.Children.Add(v);}
   void Dot(double x,double y,Brush color){var v=new Ellipse{Width=8,Height=8,Fill=color,Stroke=Brushes.White,StrokeThickness=1};Canvas.SetLeft(v,x-4);Canvas.SetTop(v,y-4);canvas.Children.Add(v);}
   void Loop(double x,double xx,double y,double yy,Brush color){Line(x,y,xx,y,color);Line(xx,y,xx,yy,color);Line(xx,yy,x,yy,color);Line(x,yy,x,y,color);if(color==gold){Line(x,y+205,x,y+140,color,arrow:true);Line(xx,yy-205,xx,yy-140,color,arrow:true);}else{Line(x,y+140,x,y+205,color,arrow:true);Line(xx,yy-140,xx,yy-205,color,arrow:true);}}
-  void Device(double x,double y,string label,bool robot){var color=robot?gold:blue;Rect(x-15,y-14,30,28,robot?"#FFF3D5":"#E5F1F8",robot?"#B67B16":"#28739A",4);if(robot){Line(x-6,y+6,x,y-4,color);Line(x,y-4,x+9,y+1,color);Dot(x,y-4,color);}else{Line(x-8,y-4,x+8,y-4,color);Line(x-8,y+4,x+8,y+4,color);}Label(robot && x==1145?x-90:x+21,y-10,label,14,true);}
+  void Device(double x,double y,string label,bool robot){var color=robot?gold:blue;Rect(x-15,y-14,30,28,robot?"#FFF3D5":"#E5F1F8",robot?"#B67B16":"#28739A",4);if(robot){Line(x-6,y+6,x,y-4,color);Line(x,y-4,x+9,y+1,color);Dot(x,y-4,color);}else{Line(x-8,y-4,x+8,y-4,color);Line(x-8,y+4,x+8,y+4,color);}Label(robot && x==1145?x-90:x+21,y-10,x==555?label.Replace(" №","\n№"):label,x==555?12:14,true);((TextBlock)canvas.Children[^1]).Background=Brushes.White;if(x==555)((TextBlock)canvas.Children[^1]).MaxWidth=60;}
   Label(35,20,"Структурно-компонувальна схема ГВС",30,true);
   Label(35,65,"Потоки деталей та інструментів",19);
   Rect(25,112,300,bottom-82,"#F6F9FC");Rect(345,112,160,bottom-82,"#F5F7F9");Rect(525,112,650,bottom-82,"#F8FAFC");Rect(1195,112,180,bottom-82,"#FFFBF1");
@@ -110,8 +110,8 @@ public static class DiagramRenderer
   var order=r.Variants[r.BestIndex].Order;
   for(int i=0;i<order.Length;i++){int m=order[i];bool left=i<rows;double x=left?640:875,y=top+15+(i%rows)*(bottom-top-125)/Math.Max(1,rows-1),tx=left?835:1145;Rect(x,y,155,88,"#FFFFFF");Label(x+13,y+10,$"ГВМ {m+1}",23,true);Text(x+13,y+44,string.Join(" ",r.Modules[m]),17,ink);((TextBlock)canvas.Children[^1]).MaxWidth=130;Line(left?555:x+155,y+28,left?x:1035,y+28,blue);Line(x+155,y+63,tx,y+63,gold,dash:true);Dot(tx,y+63,gold);}
   void Fleet(int n,double x,double y,double spacing,string type,bool robot){for(int i=0;i<n;i++)Device(x,y+i*spacing,$"{type} №{i+1}",robot);}
-  Fleet(count("АТМ з боку З/Р і К"),245,bottom-50,-48,"АТМ",false);
-  Fleet(count("АТМ з боку ГВМ"),555,bottom-30,-48,"АТМ",false);
+  Fleet(count("АТМ з боку З/Р і К"),245,bottom-50,-48,"АТМ З/Р",false);
+  Fleet(count("АТМ з боку ГВМ"),555,bottom-30,-48,"АТМ ГВМ",false);
   Fleet(count("РА-2 з боку ГВМ"),1145,bottom-30,-48,"РА-2",true);
   Fleet(count("РА-1 усередині АСІ"),1240,bottom-45,-48,"РА-1",true);
   double legend=bottom+55;

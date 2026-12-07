@@ -209,7 +209,41 @@ public static class TechnologyCalculator
             }
             r.Variants.Add(new(name, order, length, backLinks, backMoves));
         }
-        r.BestIndex = Enumerable.Range(0, r.Variants.Count).OrderBy(i => r.Variants[i].Length).ThenBy(i => r.Variants[i].BackMoves).First();
+        OrderVariant Evaluate(int[] order, string name)
+        {
+            int[] pos = new int[n]; for(int i=0;i<n;i++)pos[order[i]]=i;
+            long length=0,moves=0;int back=0;
+            foreach(var e in links){int w=r.Frequencies[e.From][e.To];length+=(long)w*Math.Abs(pos[e.From]-pos[e.To]);if(pos[e.From]>pos[e.To]){back++;moves+=w;}}
+            return new(name,(int[])order.Clone(),length,back,moves);
+        }
+        var global=r.Variants.OrderBy(v=>v.Length).ThenBy(v=>v.BackMoves).First();
+        var selected=r.Variants.OrderBy(v=>v.BackMoves).ThenBy(v=>v.BackLinks).ThenBy(v=>v.Length).First();
+        bool Better(OrderVariant a,OrderVariant b)=> (a.BackMoves,a.BackLinks,a.Length).CompareTo((b.BackMoves,b.BackLinks,b.Length))<0;
+        if(n<=9)
+        {
+            var order=new int[n];var used=new bool[n];
+            void Search(int depth)
+            {
+                token.ThrowIfCancellationRequested();
+                if(depth==n){var v=Evaluate(order,"");r.ExaminedOrders++;if((v.Length,v.BackMoves,v.BackLinks).CompareTo((global.Length,global.BackMoves,global.BackLinks))<0)global=v;if(Better(v,selected))selected=v;return;}
+                for(int m=0;m<n;m++)if(!used[m]){used[m]=true;order[depth]=m;Search(depth+1);used[m]=false;}
+            }
+            Search(0);
+            r.Variants.Add(global with{Name="Повний перебір: мінімум L"});
+            r.Variants.Add(selected with{Name="Повний перебір: пріоритет зворотних переходів"});
+        }
+        else
+        {
+            // For larger inputs avoid factorial growth; improve each seed by pair swaps.
+            foreach(var seed in r.Variants.ToArray())
+            {
+                var current=seed;bool changed;
+                do{changed=false;for(int i=0;i<n;i++)for(int j=i+1;j<n;j++){token.ThrowIfCancellationRequested();var order=(int[])current.Order.Clone();(order[i],order[j])=(order[j],order[i]);var v=Evaluate(order,"");if(Better(v,current)){current=v;changed=true;}}}while(changed);
+                if(Better(current,selected))selected=current;
+            }
+            r.Variants.Add(selected with{Name="Попарні перестановки: евристичний результат"});
+        }
+        r.BestIndex=Enumerable.Range(0,r.Variants.Count).OrderBy(i=>r.Variants[i].BackMoves).ThenBy(i=>r.Variants[i].BackLinks).ThenBy(i=>r.Variants[i].Length).First();
     }
 
     public static int[][] Matrix(int rows, int cols) => Enumerable.Range(0, rows).Select(_ => new int[cols]).ToArray();

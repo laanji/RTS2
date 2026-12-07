@@ -74,4 +74,5 @@ public sealed class StudyResult
     public int[][] Adjacency { get; set; } = [];
     public List<OrderVariant> Variants { get; set; } = [];
     public int BestIndex { get; set; }
+    public long ExaminedOrders { get; set; }
 }

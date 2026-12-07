@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text.Json;
 using System.Windows;
 namespace FlexibleManufacturing;
@@ -46,7 +46,7 @@ public partial class App : Application
       var png=new System.Windows.Media.Imaging.PngBitmapEncoder();png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));using var stream=File.Create(Path.Combine(e.Args[2],name+".png"));png.Save(stream);
      }
      for(int i=0;i<study.Variants.Count;i++)Save(0,i,"ots"+i);
-     Save(1,0,"sks");for(int i=0;i<study.Groups.Count;i++)Save(2,i,"group"+i);
+     Save(1,0,"sks");Save(3,0,"condensation");for(int i=0;i<study.Groups.Count;i++)Save(2,i,"group"+i);
     }
     else File.WriteAllText(e.Args[2],JsonSerializer.Serialize(new { Study=study, Capacity=capacity },Json));
     Shutdown(0);

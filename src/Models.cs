@@ -32,6 +32,8 @@ public sealed class ProductionInput
     public double MagazineTools { get; set; } = 60;
     public double HalfMonthlyPercent { get; set; } = 50;
     public double ExtraTools { get; set; } = 2;
+    // Baseline scenario, not a supplied variant value.
+    public double SimultaneousSetups { get; set; } = 1;
 }
 
 public sealed record Equipment(string Name, double Required, int Accepted, double Utilization);
@@ -75,4 +77,6 @@ public sealed class StudyResult
     public List<OrderVariant> Variants { get; set; } = [];
     public int BestIndex { get; set; }
     public long ExaminedOrders { get; set; }
+    public long AdmissibleOrders { get; set; }
+    public List<int[]> ModuleComponents { get; set; } = [];
 }

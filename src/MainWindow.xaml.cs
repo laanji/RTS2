@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -14,7 +14,7 @@ public partial class MainWindow : Window
  {
   InitializeComponent();
   Topic.ItemsSource=new[]{"Розбиття множини ОВ на групи","Уточнення технологічних груп ОВ","Формування технологічних структур","Визначення складу ГВМ","Визначення остаточного складу ГВМ","Генерація варіантів ОТС ГВС","Оптимізація ОТС ГВС","Формування ОТС ГВС","СКС ГВС"};
-  DiagramType.ItemsSource=new[]{"ОТС ГВС","СКС ГВС","Технологічна структура групи"};
+  DiagramType.ItemsSource=new[]{"ОТС ГВС","СКС ГВС","Технологічна структура групи","Конденсація графа ГВМ"};
   var path=Path.Combine(AppContext.BaseDirectory,"Data","НГ.json");
   if(File.Exists(path)) input=JsonSerializer.Deserialize<StudyInput>(File.ReadAllText(path),App.Json)!;
   Fill(); Topic.SelectedIndex=0;DiagramType.SelectedIndex=0;Calculate(this,new RoutedEventArgs());
@@ -22,7 +22,7 @@ public partial class MainWindow : Window
  void Fill(){Routes.Text=string.Join(Environment.NewLine,input.Routes.Select(r=>string.Join(' ',r)));Groups.Text=string.Join(Environment.NewLine,input.Groups.Select(g=>string.Join(' ',g)));Limit.Text=input.ModuleLimit.ToString();}
  void EditProduction(object s,RoutedEventArgs e)
  {
-  string[] labels={"Обробка ДУ, год","Місячна програма, шт.","Фонд одного ГВМ, год","Завантаження, хв","Розвантаження, хв","Проміжний контроль, хв","Остаточний контроль, хв","Контроль кожної n-ї ДУ","Команда, хв","Взяти/поставити, хв","Поворот, хв","Перевірка інструмента, хв","Середня відстань, м","Швидкість, м/хв","Робота інструмента, хв","Дублери, шт.","Крок інструментів, мм","Магазин одного ГВМ, шт.","Півмісячні партії, %","Інструментів поза магазином на 3 ДУ"};
+  string[] labels={"Обробка ДУ, год","Місячна програма, шт.","Фонд одного ГВМ, год","Завантаження, хв","Розвантаження, хв","Проміжний контроль, хв","Остаточний контроль, хв","Контроль кожної n-ї ДУ","Команда, хв","Взяти/поставити, хв","Поворот, хв","Перевірка інструмента, хв","Середня відстань, м","Швидкість, м/хв","Робота інструмента, хв","Дублери, шт.","Крок інструментів, мм","Магазин одного ГВМ, шт.","Півмісячні партії, %","Інструментів поза магазином","Одночасних ДУ на ТО (припущення моделі)"};
   var props=typeof(ProductionInput).GetProperties();var fields=new List<TextBox>();var panel=new StackPanel{Margin=new Thickness(14)};
   for(int i=0;i<props.Length;i++){panel.Children.Add(new TextBlock{Text=labels[i],Margin=new Thickness(0,8,0,3)});var field=new TextBox{Text=((double)props[i].GetValue(input.Production)!).ToString()};fields.Add(field);panel.Children.Add(field);}
   var window=new Window{Title="Виробничі параметри",Owner=this,Width=500,Height=720,WindowStartupLocation=WindowStartupLocation.CenterOwner};
@@ -42,7 +42,7 @@ public partial class MainWindow : Window
    Read();TechnologyCalculator.Validate(input);Status.Text="Обчислення…";IsEnabled=false;
    var snapshot=JsonSerializer.Deserialize<StudyInput>(JsonSerializer.Serialize(input,App.Json),App.Json)!;
    result=await Task.Run(()=>TechnologyCalculator.Calculate(snapshot));capacity=CapacityCalculator.Calculate(result);
-   Variant.ItemsSource=DiagramType.SelectedIndex==2?result.Groups.Select((g,i)=>$"Група {i+1}").ToArray():result.Variants.Select(v=>v.Name).ToArray();Variant.SelectedIndex=DiagramType.SelectedIndex==2?0:result.BestIndex;Status.Text=$"{result.Groups.Count} груп; {result.Modules.Length} ГВМ";ShowTopic();Draw();_ = Dispatcher.BeginInvoke(new Action(()=>CalculationFinished?.Invoke()));
+   Variant.ItemsSource=DiagramType.SelectedIndex==2?result.Groups.Select((g,i)=>$"Група {i+1}").ToArray():result.Variants.Select(v=>v.Name).ToArray();Variant.SelectedIndex=DiagramType.SelectedIndex==2?0:result.BestIndex;Variant.IsEnabled=DiagramType.SelectedIndex is 0 or 2;Status.Text=$"{result.Groups.Count} груп; {result.Modules.Length} ГВМ";ShowTopic();Draw();_ = Dispatcher.BeginInvoke(new Action(()=>CalculationFinished?.Invoke()));
   }
   catch(Exception ex){Status.Text="Перевірте дані";MessageBox.Show(ex.Message,"Вхідні дані");}
   finally{IsEnabled=true;}
@@ -66,7 +66,7 @@ public partial class MainWindow : Window
   if(ReferenceEquals(s,DiagramType))
   {
    Variant.ItemsSource=DiagramType.SelectedIndex==2?result.Groups.Select((g,i)=>$"Група {i+1}: {TechnologyCalculator.Ids(g.Members)}").ToArray():result.Variants.Select(v=>v.Name).ToArray();
-   Variant.SelectedIndex=DiagramType.SelectedIndex==2?0:result.BestIndex;
+   Variant.SelectedIndex=DiagramType.SelectedIndex==2?0:result.BestIndex;Variant.IsEnabled=DiagramType.SelectedIndex is 0 or 2;
   }
   Draw();
  }

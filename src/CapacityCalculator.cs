@@ -9,8 +9,8 @@ public static class CapacityCalculator
     {
         var p = study.Input.Production;
         var numbers = typeof(ProductionInput).GetProperties().Select(x => (double)x.GetValue(p)!).ToArray();
-        if (numbers.Any(x => !double.IsFinite(x) || x < 0) || p.ProcessingHours <= 0 || p.MonthlyBatch <= 0 || p.FundHours <= 0 || p.ControlEvery < 1 || p.SpeedMetresPerMinute <= 0 || p.ToolWorkMinutes <= 0 || p.HalfMonthlyPercent > 100)
-            throw new ArgumentException("Перевірте виробничі параметри. Часи, програма, фонд і швидкість мають бути додатними; відсоток — від 0 до 100.");
+        if (numbers.Any(x => !double.IsFinite(x) || x < 0) || p.ProcessingHours <= 0 || p.MonthlyBatch <= 0 || p.FundHours <= 0 || p.ControlEvery < 1 || p.SpeedMetresPerMinute <= 0 || p.ToolWorkMinutes <= 0 || p.HalfMonthlyPercent > 100 || p.SimultaneousSetups < 1 || p.SimultaneousSetups != Math.Truncate(p.SimultaneousSetups))
+            throw new ArgumentException("Перевірте виробничі параметри. Часи обробки й роботи інструмента, програма, фонд і швидкість мають бути додатними; відсоток — від 0 до 100; одночасні ДУ — додатне ціле число.");
         var r = new CapacityResult(); var v = r.Values;
         v["Modules"] = study.Modules.Length;
         v["MeanVisits"] = study.ModuleRoutes.Average(x => x.Length);
@@ -31,7 +31,8 @@ public static class CapacityCalculator
         Add("Позиції контролю", v["ControlMinutes"] * qc / 60);
         v["TravelMinutes"] = p.TravelMetres / p.SpeedMetresPerMinute;
         v["TransferMinutes"] = 2 * (v["TravelMinutes"] + p.CommandMinutes + p.PickPlaceMinutes);
-        v["K1"] = q + k * qc;
+        // One-way pallet transfers: to a module and back, including intermediate controls.
+        v["K1"] = 2 * (q + k * qc);
         v["K2"] = k * (q - qc);
         v["K3"] = v["K1"]; v["K4"] = qc;
         v["AtmModuleHours"] = (v["K1"] + v["K2"]) * v["TransferMinutes"] / 60;
@@ -48,14 +49,14 @@ public static class CapacityCalculator
         v["ToolStorageLength"] = v["ToolStock"] * p.ToolPitchMillimetres / 1000;
         v["MagazineTotal"] = study.Modules.Length * p.MagazineTools;
         v["InputOutputTools"] = v["ToolStock"] * v["BatchFactor"];
-        // У поясненні зразка n_ін задано на три деталеустановки. Це не число дублерів.
-        v["ExtraToolChanges"] = 2 * p.ExtraTools * v["ToolBaseFlow"] / 3;
+        // n_д.у. is simultaneous setups on the equipment, not tool duplicates.
+        v["ExtraToolChanges"] = 2 * p.ExtraTools * v["ToolBaseFlow"] / p.SimultaneousSetups;
         v["ToolChanges"] = v["InputOutputTools"] + v["ExtraToolChanges"];
         v["ToolChangeMinutes"] = 4 * p.CommandMinutes + 3 * v["TravelMinutes"] + p.TurnMinutes + 4 * p.PickPlaceMinutes;
         v["RobotModuleHours"] = v["ToolChanges"] * v["ToolChangeMinutes"] / 60;
         Add("РА-2 з боку ГВМ", v["RobotModuleHours"]);
         v["ToolInputMinutes"] = 6 * p.CommandMinutes + 4 * v["TravelMinutes"] + 3 * p.TurnMinutes + 6 * p.PickPlaceMinutes + p.ToolCheckMinutes;
-        v["ToolExchangeCount"] = v["InputOutputTools"] * p.ExtraTools / 3;
+        v["ToolExchangeCount"] = v["InputOutputTools"] * p.ExtraTools / p.SimultaneousSetups;
         v["ToolInputHours"] = v["InputOutputTools"] * v["ToolInputMinutes"] / 60;
         v["ToolExchangeHours"] = v["ToolExchangeCount"] * v["ToolChangeMinutes"] / 60;
         v["RobotStorageHours"] = v["ToolInputHours"] + v["ToolExchangeHours"];

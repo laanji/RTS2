@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
@@ -18,6 +18,7 @@ public static class DiagramRenderer
   canvas=target;canvas.Children.Clear();canvas.Height=900;
   if(kind==1){Layout(r,capacity);return;}
   if(kind==2){Group(r,variant%r.Groups.Count);return;}
+  if(kind==3){Condensation(r);return;}
   var v=r.Variants[Math.Min(variant,r.Variants.Count-1)];int n=r.Modules.Length;double step=1280.0/n,w=Math.Min(135,step-14);
   Text(35,20,$"ОТС ГВС — варіант {variant+1}; L = {v.Length}",26);Text(35,62,"Номери біля стрілок — деталі. Прямі зв’язки — зверху, зворотні — знизу.",19);
   var pos=new int[n];for(int i=0;i<n;i++)pos[v.Order[i]]=i;
@@ -80,6 +81,24 @@ public static class DiagramRenderer
   double footer=cy+(downCount>0?90+(downCount-1)*laneStep:radius)+65;canvas.Height=footer+65;
   Text(35,footer,"Червоні лінії над рядом — повернення до попередніх операцій; інші обходи — під рядом.",20);
  }
+ static void Condensation(StudyResult r)
+ {
+  Text(35,20,"Конденсація графа ГВМ A*",27);
+  Text(35,65,"Кожен блок відповідає сильному компоненту; внутрішні зв’язки згорнуто.",20);
+  var comps=r.ModuleComponents;int count=comps.Count;
+  var owner=new int[r.Modules.Length];for(int i=0;i<count;i++)foreach(int m in comps[i])owner[m]=i;
+  var edges=(from a in Enumerable.Range(0,r.Modules.Length) from b in Enumerable.Range(0,r.Modules.Length) where r.Adjacency[a][b]>0&&owner[a]!=owner[b] select (a:owner[a],b:owner[b])).Distinct().ToArray();
+  var remaining=Enumerable.Range(0,count).ToList();var order=new List<int>();
+  while(remaining.Count>0){int next=remaining.First(x=>!edges.Any(e=>e.b==x&&remaining.Contains(e.a)));order.Add(next);remaining.Remove(next);}
+  double boxY=Math.Max(350,180+24*edges.Length);canvas.Height=boxY+300;
+  var position=order.Select((c,i)=>(c,i)).ToDictionary(x=>x.c,x=>x.i);
+  double step=1280.0/count,w=Math.Min(185,step-20);double X(int c)=>60+position[c]*step;
+  int lane=0;foreach(var e in edges){double a=X(e.a)+w*.7,b=X(e.b)+w*.3,y=135+lane++*24;Line(a,boxY,a,y);Line(a,y,b,y);Line(b,y,b,boxY,arrow:true);}
+  foreach(int c in order)Box(X(c),boxY,w,100,string.Join(" ",comps[c].Select(m=>$"M{m+1}")),comps[c].Length>1?"#DCEEDC":"#E5EEF8");
+  var blocks=comps.Where(c=>c.Length>1).Select(c=>"{"+string.Join(", ",c.Select(m=>$"M{m+1}"))+"}");
+  Text(35,boxY+160,"Групи взаємопов’язаних ГВМ для спільного компонування: "+string.Join("; ",blocks),20);
+  Text(35,boxY+205,"Згортання використано для аналізу розміщення; склад і кількість окремих ГВМ зберігаються.",20);
+ }
  static void Layout(StudyResult r,CapacityResult c)
  {
   int count(string name)=>c.Equipment.First(e=>e.Name==name).Accepted;
@@ -108,7 +127,7 @@ public static class DiagramRenderer
   Line(1145,exchange,1220,exchange,gold,dash:true);Dot(1145,exchange,gold);Dot(1220,exchange,gold);
   for(int i=0;i<zr+checks;i++){double y=top+20+i*(bottom-top-90)/Math.Max(1,zr+checks-1);Rect(45,y,150,54,i<zr?"#EAE5F3":"#E5F0E8");Label(62,y+15,i<zr?$"З/Р {i+1}":$"Контроль {i-zr+1}",19,true);Line(195,y+27,245,y+27,blue);Dot(245,y+27,blue);}
   var order=r.Variants[r.BestIndex].Order;
-  for(int i=0;i<order.Length;i++){int m=order[i];bool left=i<rows;double x=left?640:875,y=top+15+(i%rows)*(bottom-top-125)/Math.Max(1,rows-1),tx=left?835:1145;Rect(x,y,155,88,"#FFFFFF");Label(x+13,y+10,$"ГВМ {m+1}",23,true);Text(x+13,y+44,string.Join(" ",r.Modules[m]),17,ink);((TextBlock)canvas.Children[^1]).MaxWidth=130;Line(left?555:x+155,y+28,left?x:1035,y+28,blue);Line(x+155,y+63,tx,y+63,gold,dash:true);Dot(tx,y+63,gold);}
+  for(int i=0;i<order.Length;i++){int m=order[i];bool left=i<rows;double x=left?640:875,y=top+15+(left?i:order.Length-1-i)*(bottom-top-125)/Math.Max(1,rows-1),tx=left?835:1145;Rect(x,y,155,88,"#FFFFFF");Label(x+13,y+10,$"ГВМ {m+1}",23,true);Text(x+13,y+44,string.Join(" ",r.Modules[m]),17,ink);((TextBlock)canvas.Children[^1]).MaxWidth=130;Line(left?555:x+155,y+28,left?x:1035,y+28,blue);Line(x+155,y+63,tx,y+63,gold,dash:true);Dot(tx,y+63,gold);}
   void Fleet(int n,double x,double y,double spacing,string type,bool robot){for(int i=0;i<n;i++)Device(x,y+i*spacing,$"{type} №{i+1}",robot);}
   Fleet(count("АТМ з боку З/Р і К"),245,bottom-50,-48,"АТМ З/Р",false);
   Fleet(count("АТМ з боку ГВМ"),555,bottom-30,-48,"АТМ ГВМ",false);

@@ -10,8 +10,8 @@ public static class Checks
   var r=TechnologyCalculator.Calculate(ng);
   Check(r.Groups.Count==4&&r.Modules.Length==8,"Групи / модулі НГ");
   Check(r.ModuleRoutes.Sum(x=>x.Length)==44&&r.Frequencies.Sum(x=>x.Sum())==30,"Переходи НГ");
-  Check(r.Variants.Select(v=>v.Length).SequenceEqual(new long[]{123,77,67,50,60}),"Варіанти НГ");
-  Check(r.ExaminedOrders==40320 && r.Variants[r.BestIndex].Length==60,"Повний перебір і вибір НГ");
+  Check(r.Variants.Select(v=>v.Length).SequenceEqual(new long[]{123,77,67,50,65}),"Варіанти НГ");
+  Check(r.ExaminedOrders==40320 && r.Variants[r.BestIndex].Length==65,"Повний перебір і вибір НГ");
   Check(r.Variants[r.BestIndex].BackMoves==2 && r.Variants[r.BestIndex].BackLinks==2,"Зворотні переходи НГ");
   for(int a=0;a<r.Operations.Length;a++)Check(r.Modules.Count(m=>m.Contains(r.Operations[a]))==1,"Покриття операцій");
   foreach(int n in new[]{1,3,7,14})
@@ -28,7 +28,14 @@ public static class Checks
   var c=CapacityCalculator.Calculate(r);Check(c.Values["WarehouseCells"]==224,"Місткість АСД");
   Check(c.Values["MonthlySetups"]==6720,"Потік деталей з прийнятої місткості");
   Check(Math.Abs(c.Values["ToolBaseFlow"]-6100)<1e-8,"Інструментальна база без резерву");
-  Check(Math.Abs(c.Values["ExtraToolChanges"]-8133.333333333333)<1e-8,"Норма інструментів на три ДУ");
+  Check(Math.Abs(c.Values["ExtraToolChanges"]-24400)<1e-8,"Одноустановочна модель інструментів");
+  Check(Math.Abs(c.Values["AtmModuleHours"]-586.264)<1e-8,"Односторонні рейси біля ГВМ");
+  Check(c.Equipment.Single(e=>e.Name=="АТМ з боку З/Р і К").Accepted==2,"АТМ біля З/Р");
+  Check(c.Equipment.Single(e=>e.Name=="РА-2 з боку ГВМ").Accepted==4 && c.Equipment.Single(e=>e.Name=="РА-1 усередині АСІ").Accepted==2,"Роботи основного сценарію d=1");
+  Check(r.AdmissibleOrders==4320,"Допустимі блокові порядки");
+  var alternate=System.Text.Json.JsonSerializer.Deserialize<StudyInput>(System.Text.Json.JsonSerializer.Serialize(ng))!;alternate.Production.SimultaneousSetups=3;
+  var ca=CapacityCalculator.Calculate(TechnologyCalculator.Calculate(alternate));Check(Math.Abs(ca.Values["ExtraToolChanges"]-8133.333333333333)<1e-8,"Чутливість до паралельності ТО");
+  Check(ca.Equipment.Single(e=>e.Name=="РА-2 з боку ГВМ").Accepted==2 && ca.Equipment.Single(e=>e.Name=="РА-1 усередині АСІ").Accepted==1,"Роботи сценарію d=3");
   Check(c.Equipment.All(x=>x.Required<=x.Accepted&&x.Utilization<=1),"Округлення обладнання");
   File.WriteAllText("checks-passed.txt","НГ; 1/3/7/14 маршрутів; довільні операції та групи; повторні відвідування; місткість і округлення: OK");
  }

@@ -191,6 +191,8 @@ public static class TechnologyCalculator
         int[] numbered = Enumerable.Range(0, n).ToArray();
         int[] appearance = r.ModuleRoutes.SelectMany(x => x).Concat(numbered).Distinct().ToArray();
         var links = (from a in numbered from b in numbered where r.Adjacency[a][b] == 1 select new Link(a, b)).ToList();
+        r.ModuleComponents = Components(numbered, links, token);
+        bool Allowed(int[] order){var pos=new int[n];for(int i=0;i<n;i++)pos[order[i]]=i;return r.ModuleComponents.All(c=>c.Max(m=>pos[m])-c.Min(m=>pos[m])==c.Length-1);}
         var components = Components(appearance, links, token); var byLinks = new List<int>();
         while (components.Count > 0)
         {
@@ -217,7 +219,7 @@ public static class TechnologyCalculator
             return new(name,(int[])order.Clone(),length,back,moves);
         }
         var global=r.Variants.OrderBy(v=>v.Length).ThenBy(v=>v.BackMoves).First();
-        var selected=r.Variants.OrderBy(v=>v.BackMoves).ThenBy(v=>v.BackLinks).ThenBy(v=>v.Length).First();
+        var selected=r.Variants.Where(v=>Allowed(v.Order)).OrderBy(v=>v.BackMoves).ThenBy(v=>v.BackLinks).ThenBy(v=>v.Length).First();
         bool Better(OrderVariant a,OrderVariant b)=> (a.BackMoves,a.BackLinks,a.Length).CompareTo((b.BackMoves,b.BackLinks,b.Length))<0;
         if(n<=9)
         {
@@ -225,25 +227,25 @@ public static class TechnologyCalculator
             void Search(int depth)
             {
                 token.ThrowIfCancellationRequested();
-                if(depth==n){var v=Evaluate(order,"");r.ExaminedOrders++;if((v.Length,v.BackMoves,v.BackLinks).CompareTo((global.Length,global.BackMoves,global.BackLinks))<0)global=v;if(Better(v,selected))selected=v;return;}
+                if(depth==n){var v=Evaluate(order,"");r.ExaminedOrders++;if((v.Length,v.BackMoves,v.BackLinks).CompareTo((global.Length,global.BackMoves,global.BackLinks))<0)global=v;if(Allowed(order)){r.AdmissibleOrders++;if(Better(v,selected))selected=v;}return;}
                 for(int m=0;m<n;m++)if(!used[m]){used[m]=true;order[depth]=m;Search(depth+1);used[m]=false;}
             }
             Search(0);
             r.Variants.Add(global with{Name="Повний перебір: мінімум L"});
-            r.Variants.Add(selected with{Name="Повний перебір: пріоритет зворотних переходів"});
+            r.Variants.Add(selected with{Name="Конденсація і повний перебір: обране розміщення"});
         }
         else
         {
             // For larger inputs avoid factorial growth; improve each seed by pair swaps.
-            foreach(var seed in r.Variants.ToArray())
+            foreach(var seed in r.Variants.Where(v=>Allowed(v.Order)).ToArray())
             {
                 var current=seed;bool changed;
-                do{changed=false;for(int i=0;i<n;i++)for(int j=i+1;j<n;j++){token.ThrowIfCancellationRequested();var order=(int[])current.Order.Clone();(order[i],order[j])=(order[j],order[i]);var v=Evaluate(order,"");if(Better(v,current)){current=v;changed=true;}}}while(changed);
+                do{changed=false;for(int i=0;i<n;i++)for(int j=i+1;j<n;j++){token.ThrowIfCancellationRequested();var order=(int[])current.Order.Clone();(order[i],order[j])=(order[j],order[i]);var v=Evaluate(order,"");if(Allowed(order)&&Better(v,current)){current=v;changed=true;}}}while(changed);
                 if(Better(current,selected))selected=current;
             }
             r.Variants.Add(selected with{Name="Попарні перестановки: евристичний результат"});
         }
-        r.BestIndex=Enumerable.Range(0,r.Variants.Count).OrderBy(i=>r.Variants[i].BackMoves).ThenBy(i=>r.Variants[i].BackLinks).ThenBy(i=>r.Variants[i].Length).First();
+        r.BestIndex=Enumerable.Range(0,r.Variants.Count).Where(i=>Allowed(r.Variants[i].Order)).OrderBy(i=>r.Variants[i].BackMoves).ThenBy(i=>r.Variants[i].BackLinks).ThenBy(i=>r.Variants[i].Length).First();
     }
 
     public static int[][] Matrix(int rows, int cols) => Enumerable.Range(0, rows).Select(_ => new int[cols]).ToArray();
